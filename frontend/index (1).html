@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Leaf Lens — Plant Disease Identification</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #232019;
+    --paper: #F3EEE3;
+    --paper-raised: #FAF7F0;
+    --forest: #1B4332;
+    --moss: #3A5A40;
+    --sage: #7C9473;
+    --rust: #B5482A;
+    --rust-soft: #E9D3C8;
+    --sage-soft: #DCE5D6;
+    --line: #C9C0AC;
+    --muted: #706A5B;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Inter', sans-serif;
+    background-image:
+      radial-gradient(circle at 1px 1px, rgba(35,32,25,0.05) 1px, transparent 0);
+    background-size: 22px 22px;
+  }
+
+  .wrap {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 56px 24px 80px;
+  }
+
+  /* ---------- Header ---------- */
+  header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 20px;
+    margin-bottom: 48px;
+  }
+
+  .brand {
+    font-family: 'Fraunces', serif;
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--forest);
+  }
+
+  .brand span { color: var(--rust); }
+
+  .catalog-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  /* ---------- Hero ---------- */
+  .hero-eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--sage);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin-bottom: 10px;
+  }
+
+  h1 {
+    font-family: 'Fraunces', serif;
+    font-weight: 500;
+    font-size: clamp(32px, 5vw, 46px);
+    line-height: 1.1;
+    margin: 0 0 16px;
+    color: var(--ink);
+  }
+
+  .lede {
+    font-size: 16px;
+    color: var(--muted);
+    max-width: 52ch;
+    line-height: 1.6;
+    margin-bottom: 40px;
+  }
+
+  /* ---------- Dropzone (the specimen press) ---------- */
+  .press {
+    position: relative;
+    border: 2px dashed var(--line);
+    border-radius: 4px;
+    background: var(--paper-raised);
+    padding: 48px 24px;
+    text-align: center;
+    transition: border-color 0.2s ease, background 0.2s ease;
+    cursor: pointer;
+  }
+
+  .press.dragover {
+    border-color: var(--forest);
+    background: var(--sage-soft);
+  }
+
+  .press-icon {
+    width: 46px;
+    height: 46px;
+    margin: 0 auto 18px;
+    color: var(--sage);
+  }
+
+  .press-title {
+    font-family: 'Fraunces', serif;
+    font-size: 20px;
+    margin-bottom: 6px;
+  }
+
+  .press-sub {
+    font-size: 13px;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  #fileInput { display: none; }
+
+  .preview-frame {
+    display: none;
+    margin-top: 20px;
+  }
+
+  .preview-frame img {
+    max-width: 100%;
+    max-height: 320px;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    display: block;
+    margin: 0 auto;
+  }
+
+  /* ---------- Actions ---------- */
+  .actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 24px;
+    justify-content: center;
+  }
+
+  button {
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+    font-size: 14px;
+    padding: 12px 24px;
+    border-radius: 3px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: opacity 0.15s ease, transform 0.1s ease;
+  }
+
+  button:active { transform: translateY(1px); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .btn-primary {
+    background: var(--forest);
+    color: var(--paper-raised);
+  }
+  .btn-primary:hover:not(:disabled) { opacity: 0.88; }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--muted);
+    border-color: var(--line);
+  }
+  .btn-ghost:hover { border-color: var(--muted); }
+
+  /* ---------- Results: specimen card ---------- */
+  .specimen {
+    display: none;
+    margin-top: 48px;
+    background: var(--paper-raised);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .specimen-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px;
+    background: var(--forest);
+    color: var(--paper-raised);
+  }
+
+  .specimen-label.uncertain { background: var(--muted); }
+
+  .specimen-id {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    opacity: 0.85;
+  }
+
+  .specimen-body { padding: 28px 24px; }
+
+  .diagnosis-name {
+    font-family: 'Fraunces', serif;
+    font-size: 26px;
+    font-weight: 500;
+    margin: 0 0 6px;
+  }
+
+  .confidence-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 22px;
+  }
+
+  .confidence-bar-track {
+    flex: 1;
+    height: 8px;
+    background: var(--line);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .confidence-bar-fill {
+    height: 100%;
+    background: var(--forest);
+    border-radius: 4px;
+  }
+
+  .confidence-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--muted);
+    min-width: 48px;
+    text-align: right;
+  }
+
+  .uncertain-note {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    background: var(--rust-soft);
+    border-left: 3px solid var(--rust);
+    padding: 12px 14px;
+    border-radius: 2px;
+    font-size: 13px;
+    color: #6b3320;
+    margin-bottom: 22px;
+  }
+
+  .also-considered {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  .alt-list { list-style: none; padding: 0; margin: 0; }
+
+  .alt-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-top: 1px solid var(--line);
+    font-size: 14px;
+  }
+
+  .alt-item span:last-child {
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  /* ---------- States ---------- */
+  .status-line {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    margin-top: 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .spinner {
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--line);
+    border-top-color: var(--forest);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .error-line {
+    display: none;
+    margin-top: 20px;
+    background: var(--rust-soft);
+    border-left: 3px solid var(--rust);
+    padding: 12px 14px;
+    font-size: 13px;
+    color: #6b3320;
+    border-radius: 2px;
+  }
+
+  footer {
+    margin-top: 64px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .spinner { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div class="brand">Leaf <span>Lens</span></div>
+    <div class="catalog-tag">Specimen Identification Tool</div>
+  </header>
+
+  <h1>What's wrong with this leaf?</h1>
+  <p class="lede">
+    Upload a photo of a plant leaf and the model will identify the most likely
+    disease, or confirm the plant looks healthy — trained on 38 crop and disease
+    categories.
+  </p>
+
+  <div class="press" id="dropzone" tabindex="0" role="button" aria-label="Upload a leaf photo">
+    <svg class="press-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
+      <path d="M12 3c-3 3-5 6-5 9a5 5 0 0 0 10 0c0-3-2-6-5-9z"/>
+      <path d="M12 12v8" stroke-linecap="round"/>
+    </svg>
+    <div class="press-title">Drop a leaf photo here</div>
+    <div class="press-sub">or click to browse — JPG, PNG, WEBP</div>
+    <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp">
+    <div class="preview-frame" id="previewFrame">
+      <img id="previewImg" alt="Uploaded leaf preview">
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn-primary" id="identifyBtn" disabled>Identify specimen</button>
+    <button class="btn-ghost" id="clearBtn">Clear</button>
+  </div>
+
+  <div class="status-line" id="statusLine">
+    <div class="spinner"></div>
+    <span>Examining leaf structure and markings…</span>
+  </div>
+
+  <div class="error-line" id="errorLine"></div>
+
+  <div class="specimen" id="specimen">
+    <div class="specimen-label" id="specimenLabel">
+      <span class="specimen-id" id="specimenId">SAMPLE — 001</span>
+      <span class="specimen-id" id="specimenStatus">IDENTIFIED</span>
+    </div>
+    <div class="specimen-body">
+      <h2 class="diagnosis-name" id="diagnosisName">—</h2>
+      <div class="confidence-row">
+        <div class="confidence-bar-track">
+          <div class="confidence-bar-fill" id="confidenceBar" style="width:0%"></div>
+        </div>
+        <div class="confidence-value" id="confidenceValue">0%</div>
+      </div>
+
+      <div class="uncertain-note" id="uncertainNote" style="display:none;">
+        <span>⚠</span>
+        <span>The model isn't highly confident about this one. Try a closer, well-lit photo of a single leaf, or treat this as a starting point rather than a diagnosis.</span>
+      </div>
+
+      <div class="also-considered">Also considered</div>
+      <ul class="alt-list" id="altList"></ul>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // Point this at your running FastAPI backend.
+  const API_BASE = "http://localhost:8000";
+
+  const dropzone = document.getElementById("dropzone");
+  const fileInput = document.getElementById("fileInput");
+  const previewFrame = document.getElementById("previewFrame");
+  const previewImg = document.getElementById("previewImg");
+  const identifyBtn = document.getElementById("identifyBtn");
+  const clearBtn = document.getElementById("clearBtn");
+  const statusLine = document.getElementById("statusLine");
+  const errorLine = document.getElementById("errorLine");
+  const specimen = document.getElementById("specimen");
+  const specimenLabel = document.getElementById("specimenLabel");
+  const specimenStatus = document.getElementById("specimenStatus");
+  const diagnosisName = document.getElementById("diagnosisName");
+  const confidenceBar = document.getElementById("confidenceBar");
+  const confidenceValue = document.getElementById("confidenceValue");
+  const uncertainNote = document.getElementById("uncertainNote");
+  const altList = document.getElementById("altList");
+  const specimenId = document.getElementById("specimenId");
+
+  let selectedFile = null;
+  let sampleCount = 0;
+
+  dropzone.addEventListener("click", () => fileInput.click());
+  dropzone.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") fileInput.click();
+  });
+
+  dropzone.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    dropzone.classList.add("dragover");
+  });
+  dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+  dropzone.addEventListener("drop", (e) => {
+    e.preventDefault();
+    dropzone.classList.remove("dragover");
+    if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+  });
+
+  fileInput.addEventListener("change", () => {
+    if (fileInput.files.length) handleFile(fileInput.files[0]);
+  });
+
+  function handleFile(file) {
+    if (!file.type.startsWith("image/")) {
+      showError("That doesn't look like an image file. Please upload a JPG, PNG, or WEBP.");
+      return;
+    }
+    selectedFile = file;
+    hideError();
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      previewImg.src = e.target.result;
+      previewFrame.style.display = "block";
+    };
+    reader.readAsDataURL(file);
+    identifyBtn.disabled = false;
+    specimen.style.display = "none";
+  }
+
+  clearBtn.addEventListener("click", () => {
+    selectedFile = null;
+    fileInput.value = "";
+    previewFrame.style.display = "none";
+    identifyBtn.disabled = true;
+    specimen.style.display = "none";
+    hideError();
+  });
+
+  identifyBtn.addEventListener("click", async () => {
+    if (!selectedFile) return;
+    hideError();
+    specimen.style.display = "none";
+    statusLine.style.display = "flex";
+    identifyBtn.disabled = true;
+
+    const formData = new FormData();
+    formData.append("file", selectedFile);
+
+    try {
+      const res = await fetch(`${API_BASE}/predict`, {
+        method: "POST",
+        body: formData,
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail || `Request failed (${res.status})`);
+      }
+
+      const data = await res.json();
+      renderResult(data);
+    } catch (err) {
+      showError(`Couldn't reach the model: ${err.message}. Is the backend running at ${API_BASE}?`);
+    } finally {
+      statusLine.style.display = "none";
+      identifyBtn.disabled = false;
+    }
+  });
+
+  function renderResult(data) {
+    sampleCount += 1;
+    specimenId.textContent = `SAMPLE — ${String(sampleCount).padStart(3, "0")}`;
+
+    const top = data.top_prediction;
+    const pct = Math.round(top.confidence * 100);
+
+    diagnosisName.textContent = top.class_name;
+    confidenceBar.style.width = `${pct}%`;
+    confidenceValue.textContent = `${pct}%`;
+
+    if (data.is_confident) {
+      specimenLabel.classList.remove("uncertain");
+      specimenStatus.textContent = "IDENTIFIED";
+      uncertainNote.style.display = "none";
+    } else {
+      specimenLabel.classList.add("uncertain");
+      specimenStatus.textContent = "LOW CONFIDENCE";
+      uncertainNote.style.display = "flex";
+    }
+
+    altList.innerHTML = "";
+    data.top_k.slice(1).forEach((alt) => {
+      const li = document.createElement("li");
+      li.className = "alt-item";
+      li.innerHTML = `<span>${alt.class_name}</span><span>${Math.round(alt.confidence * 100)}%</span>`;
+      altList.appendChild(li);
+    });
+
+    specimen.style.display = "block";
+  }
+
+  function showError(msg) {
+    errorLine.textContent = msg;
+    errorLine.style.display = "block";
+  }
+  function hideError() {
+    errorLine.style.display = "none";
+  }
+</script>
+
+</body>
+</html>
